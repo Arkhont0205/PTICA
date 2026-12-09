@@ -1,0 +1,133 @@
+{
+  "Name": "2d-test-scene",
+  "Objects": [
+    {
+      "Name": "Cashbox",
+      "SpritePath": "Assets/Sprites/Props/cashbox.png",
+      "X": 0,
+      "Z": 1.5,
+      "Width": 4,
+      "Height": 4.5
+    }
+  ],
+  "PlayerSpawn": {
+    "X": 0,
+    "Z": 0
+  },
+  "SpriteAssets": [
+    {
+      "TexturePath": "Assets/Sprites/Props/cashbox.png",
+      "HitboxX": 0.1,
+      "HitboxY": 0.72,
+      "HitboxWidth": 0.8,
+      "HitboxHeight": 0.28,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    },
+    {
+      "TexturePath": "Assets/Sprites/Characters/idle_0.png",
+      "HitboxX": 0.2,
+      "HitboxY": 0.67,
+      "HitboxWidth": 0.6,
+      "HitboxHeight": 0.33,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    },
+    {
+      "TexturePath": "Assets/Sprites/Characters/idle_1.png",
+      "HitboxX": 0.2,
+      "HitboxY": 0.67,
+      "HitboxWidth": 0.6,
+      "HitboxHeight": 0.33,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    },
+    {
+      "TexturePath": "Assets/Sprites/Characters/walk_0.png",
+      "HitboxX": 0.2,
+      "HitboxY": 0.67,
+      "HitboxWidth": 0.6,
+      "HitboxHeight": 0.33,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    },
+    {
+      "TexturePath": "Assets/Sprites/Characters/walk_1.png",
+      "HitboxX": 0.2,
+      "HitboxY": 0.67,
+      "HitboxWidth": 0.6,
+      "HitboxHeight": 0.33,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    },
+    {
+      "TexturePath": "Assets/Sprites/Characters/walk_2.png",
+      "HitboxX": 0.2,
+      "HitboxY": 0.67,
+      "HitboxWidth": 0.6,
+      "HitboxHeight": 0.33,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    },
+    {
+      "TexturePath": "Assets/Sprites/Characters/walk_3.png",
+      "HitboxX": 0.2,
+      "HitboxY": 0.67,
+      "HitboxWidth": 0.6,
+      "HitboxHeight": 0.33,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    },
+    {
+      "TexturePath": "Assets/Sprites/Environment/ground.png",
+      "HitboxX": 0,
+      "HitboxY": 0,
+      "HitboxWidth": 0,
+      "HitboxHeight": 0,
+      "TextureBoxX": 0,
+      "TextureBoxY": 0,
+      "TextureBoxWidth": 1,
+      "TextureBoxHeight": 1
+    }
+  ],
+  "ActivitySpawns": [
+    {
+      "Id": "dirt_1",
+      "ActivityTypeId": "dirt",
+      "X": 6,
+      "Z": 6,
+      "Radius": 2.5,
+      "LinkedPointIds": []
+    },
+    {
+      "Id": "dirt_2",
+      "ActivityTypeId": "dirt",
+      "X": -6,
+      "Z": 5,
+      "Radius": 2.5,
+      "LinkedPointIds": []
+    },
+    {
+      "Id": "dirt_3",
+      "ActivityTypeId": "dirt",
+      "X": 4,
+      "Z": -6,
+      "Radius": 2.5,
+      "LinkedPointIds": []
+    }
+  ]
+}
