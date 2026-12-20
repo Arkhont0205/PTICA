@@ -1,15 +1,15 @@
 # PTICA
 
-PTICA is a small 2D game made with C#, WPF and OpenTK. WPF provides the application window and menus; an OpenGL renderer draws the game world inside a WPF control.
+PTICA — небольшая 2D-игра на C#, WPF и OpenTK. WPF отвечает за окно приложения и меню, а OpenGL-рендерер рисует игровой мир внутри WPF-контрола.
 
-The project is intentionally organized around a simple frame loop: read input, update the world, build draw commands, then render the frame.
+Структура проекта построена вокруг простого цикла кадра: получить ввод, обновить мир, сформировать команды рисования и отобразить кадр.
 
-## Requirements and running the game
+## Требования и запуск
 
 - Windows
 - .NET 10 SDK
 
-From the repository root:
+Выполняйте команды из корневой папки репозитория:
 
 ```powershell
 dotnet restore .\PTICA.csproj
@@ -17,125 +17,125 @@ dotnet build .\PTICA.csproj --configuration Debug
 dotnet run --project .\PTICA.csproj
 ```
 
-In VS Code, `F5` runs the `Run PTICA (Debug)` configuration. It runs the `Build PTICA (Debug)` task first. There is currently no separate test project.
+В VS Code нажмите `F5`, чтобы запустить конфигурацию `Run PTICA (Debug)`. Перед запуском автоматически выполняется задача `Build PTICA (Debug)`. Отдельного проекта с тестами сейчас нет.
 
-### Controls
+### Управление
 
-| Input | Action |
+| Клавиша или кнопка | Действие |
 |---|---|
-| `W`, `A`, `S`, `D` | Move the player |
-| `E` | Start the nearby activity |
-| `Escape` | Pause/resume; return to the menu after game over |
-| Left mouse button | Clean dirt in the minigame |
-| `F11` | Toggle fullscreen |
+| `W`, `A`, `S`, `D` | Перемещение персонажа |
+| `E` | Запустить ближайшую активность |
+| `Escape` | Пауза или продолжение; после окончания игры — возврат в меню |
+| Левая кнопка мыши | Убирать грязь в мини-игре |
+| `F11` | Включить или выключить полноэкранный режим |
 
-The player faces the last horizontal direction pressed. The `Editor` button in Settings is a disabled placeholder; there is no in-game scene editor.
+Персонаж поворачивается в сторону последнего горизонтального движения. Кнопка `Editor` в разделе настроек меню оставлена отключённой: встроенного редактора сцен нет.
 
-## Project at a glance
+## Общая схема проекта
 
 ```text
 App.xaml
   └─ MainWindow
        ├─ WorldView ── OpenTK GLWpfControl
-       │    └─ MainViewModel ── World ── Player, activities, rating
+       │    └─ MainViewModel ── World ── Player, активности, рейтинг
        ├─ MainMenuView ── MainMenuViewModel
        ├─ HudView ── HudViewModel
        └─ GameOverView
 
-Data/       Scene data, paths, JSON loading
-Core/       Input, game states, animation, audio, WPF commands
-Gameplay/   Player, world, collision, activities, rating
-Rendering/  OpenGL drawing, textures, fonts, noise, asset paths
-ViewModels/ Application, menu, HUD and minigame state
-Views/      WPF controls and the OpenGL host
-Assets/     Scene JSON, sprites, audio and fonts
+Data/       Данные сцен, пути и загрузка JSON
+Core/       Ввод, состояния игры, анимация, звук и команды WPF
+Gameplay/   Персонаж, игровой мир, столкновения, активности и рейтинг
+Rendering/  Рисование через OpenGL, текстуры, шрифты, шум и пути ресурсов
+ViewModels/ Состояние приложения, меню, HUD и мини-игры
+Views/      WPF-экраны и хост OpenGL
+Assets/     JSON сцен, спрайты, звук и шрифты
 ```
 
-## How the application runs
+## Как запускается приложение
 
-### Startup
+### Запуск
 
-1. `App.xaml` loads `MainWindow.xaml` and registers global WPF styles, the application font and value converters.
-2. `MainWindow` creates a `MainViewModel`, gets the `Renderer` and `AssetManager` from `WorldView`, and connects the view to the model.
-3. `WorldView` starts `GLWpfControl` with an OpenGL 3.3 context. On the first render callback it initializes OpenGL and calls `MainViewModel.Initialize()`.
-4. Initialization loads the shared font and stain textures, starts menu music and begins loading the default scene.
+1. `App.xaml` открывает `MainWindow.xaml` и регистрирует общие стили WPF, шрифт приложения и конвертеры значений.
+2. `MainWindow` создаёт `MainViewModel`, получает `Renderer` и `AssetManager` из `WorldView` и связывает представление с моделью.
+3. `WorldView` запускает `GLWpfControl` с контекстом OpenGL 3.3. При первом вызове отрисовки он инициализирует OpenGL и вызывает `MainViewModel.Initialize()`.
+4. Инициализация загружает общий шрифт и текстуры пятен, запускает музыку меню и начинает загрузку стандартной сцены.
 
-### Frame pipeline
+### Цикл кадра
 
-`WorldView` receives WPF rendering callbacks and invalidates the GL control. Its `GlControl_OnRender` callback:
+`WorldView` получает сигналы WPF об отрисовке и запрашивает обновление GL-контрола. Его обработчик `GlControl_OnRender`:
 
-1. Resizes the renderer when the control size changes.
-2. Calculates frame time and caps a long frame at `0.1` seconds.
-3. Calls `MainViewModel.Tick(dt)`.
+1. Изменяет размер рендерера, если изменился размер контрола.
+2. Вычисляет время кадра и ограничивает слишком большое значение `0.1` секунды.
+3. Вызывает `MainViewModel.Tick(dt)`.
 
-`Tick` updates the active game state and draws the frame:
+`Tick` обновляет текущее состояние игры и рисует кадр:
 
-- In `Playing`, it updates the player, activities, nearby-activity hint and rating.
-- In `Minigame`, it updates the activities and minigame.
-- It sets the camera, begins the world frame and calls `World.Render`.
-- During a minigame, it draws the minigame in a screen-space overlay.
-- It clears per-frame input flags.
+- В состоянии `Playing` обновляет персонажа, активности, подсказку о ближайшей активности и рейтинг.
+- В состоянии `Minigame` обновляет активности и мини-игру.
+- Настраивает камеру, начинает отрисовку игрового мира и вызывает `World.Render`.
+- Во время мини-игры рисует её интерфейс в экранных координатах поверх мира.
+- Сбрасывает одноразовые флаги ввода кадра.
 
-WPF draws the menu, HUD, game-over panel and CRT effect as separate layers over the GL control. The HUD is visible during normal play; the game-over view is shown when the rating reaches zero.
+WPF рисует меню, HUD, экран окончания игры и декоративный CRT-эффект отдельными слоями поверх GL-контрола. HUD виден во время обычной игры, а `GameOverView` появляется, когда рейтинг достигает нуля.
 
-### State transitions
+### Переходы между состояниями
 
 ```text
-MainMenu ── Play ──> Playing ── E near activity ──> Minigame
-                         │                            │
-                         └──────── Escape ────────────┴──> Paused
-                                                             │
-                                                          Resume
-                                                             │
-                                                             └──> previous state
+MainMenu ── Play ──> Playing ── E рядом с активностью ──> Minigame
+                         │                                  │
+                         └────────── Escape ────────────────┴──> Paused
+                                                                      │
+                                                                  Resume
+                                                                      │
+                                                                      └──> предыдущее состояние
 
-Playing ── rating reaches zero ──> GameOver
-GameOver ── Play again ──> Playing
-GameOver ── Main menu ──> MainMenu
+Playing ── рейтинг достиг нуля ──> GameOver
+GameOver ── повторный запуск ──> Playing
+GameOver ── главное меню ──> MainMenu
 ```
 
-`GameState` defines these states. `MainViewModel` owns the current state and coordinates the world, menu, sound, rating and minigame host. `MainWindow` handles Escape and F11 because those actions apply to the whole window.
+`GameState` перечисляет состояния игры. `MainViewModel` хранит текущее состояние и связывает мир, меню, звук, рейтинг и запуск мини-игр. `MainWindow` обрабатывает `Escape` и `F11`, потому что они относятся ко всему окну.
 
-## World coordinates, sprites and camera
+## Координаты мира, спрайты и камера
 
-The world is a 2D plane:
+Игровой мир — двумерная плоскость:
 
-- `X` is horizontal: negative is left, positive is right.
-- `Z` is depth and screen vertical position: smaller values are farther up the screen.
-- `W` decreases `Z`; `S` increases it.
-- A sprite's `X`, `Z` position is its bottom-center anchor.
-- Scene objects have a world-space `Width` and `Height`. The dimensions can be changed independently, so a sprite can be stretched.
+- `X` задаёт горизонтальное положение: отрицательное значение — влево, положительное — вправо.
+- `Z` задаёт глубину и вертикальное положение на экране: меньшие значения находятся выше.
+- `W` уменьшает `Z`, `S` увеличивает.
+- Позиция спрайта `X`, `Z` — точка привязки в центре нижнего края изображения.
+- У объектов сцены есть размеры `Width` и `Height` в мировых единицах. Их можно менять независимо, поэтому изображение можно растянуть.
 
-The renderer has no depth buffer for scene ordering. `World.Render` sorts sprites by `Z` and draws them as 2D quads. It checks sprite texture boxes and hitboxes to decide whether an object should fade while the player is behind it. The fading option is stored on each placed object as `FadeWhenPlayerBehind`.
+Для определения порядка отрисовки рендерер не использует буфер глубины: `World.Render` сортирует спрайты по `Z` и рисует их как 2D-прямоугольники. Текстурбоксы и хитбоксы используются при проверке перекрытий. Параметр `FadeWhenPlayerBehind` хранится отдельно у каждого размещённого объекта.
 
-The player is `1.5` world units wide and `2` high; its movement speed is `5`. Change these values in `Gameplay/Player.cs`. The world clamps player coordinates to `-18..18`; the ground spans `-22..22`.
+Размер спрайта персонажа — `1.5` на `2` мировые единицы, скорость — `5`. Изменить их можно в `Gameplay/Player.cs`. Координаты персонажа ограничены значениями от `-18` до `18`, а пол занимает область от `-22` до `22`.
 
-`Renderer.DefaultWorldViewWidth` is the renderer's default width, while `MainViewModel.Tick` currently passes `Renderer.DefaultWorldViewWidth - 10f` (14 units) to the camera. Decreasing the width zooms in; increasing it zooms out. The visible world height is calculated from the viewport aspect ratio.
+`Renderer.DefaultWorldViewWidth` — стандартная ширина обзора рендерера. Сейчас `MainViewModel.Tick` передаёт камере `Renderer.DefaultWorldViewWidth - 10f`, то есть `14` мировых единиц. Меньшее значение приближает камеру, большее — отдаляет. Видимая высота вычисляется с учётом пропорций окна.
 
-## Scene data
+## Данные сцены
 
-The game loads `Assets/Scenes/test-2d.json`. Assets are copied to the build output by `PTICA.csproj`; paths in JSON are relative to the application base directory. Edit the JSON in the repository and rebuild to copy it to the output directory.
+Игра загружает `Assets/Scenes/test-2d.json`. Файлы из `Assets` копируются в каталог сборки; пути в JSON задаются относительно каталога приложения. Изменяйте JSON в репозитории и пересобирайте проект, чтобы обновлённый файл попал в сборку.
 
-The top-level scene contains:
+В сцене есть следующие основные поля:
 
-| Property | Purpose |
+| Поле | Назначение |
 |---|---|
-| `Name` | Scene name |
-| `Objects` | Placed sprites |
-| `PlayerSpawn` | Player start position (`X`, `Z`) |
-| `SpriteAssets` | Hitbox and texture-box fractions, shared by a texture path |
-| `ActivitySpawns` | Activity type, position, radius and optional `LinkedPointIds` data; links are currently not used by gameplay |
+| `Name` | Имя сцены |
+| `Objects` | Размещённые спрайты |
+| `PlayerSpawn` | Начальная позиция персонажа (`X`, `Z`) |
+| `SpriteAssets` | Хитбоксы и текстурбоксы, общие для пути текстуры |
+| `ActivitySpawns` | Тип активности, позиция, радиус и список `LinkedPointIds`; связи пока не используются игровой логикой |
 
-A placed object has `Name`, `SpritePath`, `X`, `Z`, `Width`, `Height` and `FadeWhenPlayerBehind`. The last property enables or disables its fade and hitbox highlight when the player passes behind it.
+У размещённого объекта есть поля `Name`, `SpritePath`, `X`, `Z`, `Width`, `Height` и `FadeWhenPlayerBehind`. Последнее включает или выключает полупрозрачность объекта и серую подсветку его хитбокса, когда персонаж проходит за ним.
 
-`SpriteAssets` stores normalized rectangles for each texture path. Their coordinates and sizes are fractions from `0` to `1`:
+`SpriteAssets` хранит нормализованные прямоугольники для каждого пути текстуры. Координаты и размеры задаются долями от `0` до `1`:
 
-- `HitboxX`, `HitboxY`, `HitboxWidth`, `HitboxHeight`: collision rectangle. Defaults to the lower third.
-- `TextureBoxX`, `TextureBoxY`, `TextureBoxWidth`, `TextureBoxHeight`: visible area used for overlap checks. Defaults to the whole sprite.
+- `HitboxX`, `HitboxY`, `HitboxWidth`, `HitboxHeight` — прямоугольник столкновений. По умолчанию занимает нижнюю треть изображения.
+- `TextureBoxX`, `TextureBoxY`, `TextureBoxWidth`, `TextureBoxHeight` — видимая область, используемая при проверке перекрытий. По умолчанию это всё изображение.
 
-When the player is behind an object, the object's texture box overlaps the player's texture box, and their hitboxes do not overlap, the object is drawn at reduced opacity. Its hitbox is overlaid with gray at 70% transparency. Physical collision resolution uses hitboxes.
+Если персонаж находится позади объекта, текстурбоксы пересекаются, а хитбоксы — нет, объект рисуется полупрозрачным. На хитбоксе появляется серый прямоугольник с прозрачностью 70%. Для физических столкновений используются хитбоксы.
 
-Example:
+Пример объекта и позиции персонажа:
 
 ```json
 {
@@ -155,140 +155,140 @@ Example:
 }
 ```
 
-`SceneData.CreateDefault()` supplies a fallback scene if the JSON file is missing or cannot be loaded. A legacy `TexturePath` on a scene object is mapped to `SpritePath` for older scene files.
+`SceneData.CreateDefault()` создаёт запасную сцену, если JSON отсутствует или не удалось его прочитать. Для совместимости со старыми сценами поле `TexturePath` объекта преобразуется в `SpritePath`.
 
-### Adding an object or activity to the scene
+### Как добавить объект или активность
 
-1. Put a PNG under `Assets/Sprites/` and use its project-relative path.
-2. Add a matching `SpriteAssets` entry. Set the normalized hitbox/texture-box fractions if the defaults are unsuitable.
-3. Add an `Objects` entry with its name, sprite path, bottom-center position, width and height. Set `FadeWhenPlayerBehind` per object.
-4. To add an activity spawn, add an `ActivitySpawns` entry. Its `ActivityTypeId` must be registered in `MainViewModel`; currently the built-in type is `dirt`.
-5. Rebuild and run the game to test the scene.
+1. Поместите PNG в подходящую папку внутри `Assets/Sprites/` и укажите путь от корня проекта.
+2. Добавьте запись в `SpriteAssets` с таким же `TexturePath`. Настройте доли хитбокса и текстурбокса, если значений по умолчанию недостаточно.
+3. Добавьте объект в `Objects`: задайте имя, путь к спрайту, позицию нижней центральной точки, ширину и высоту. Для него отдельно укажите `FadeWhenPlayerBehind`.
+4. Чтобы добавить точку активности, добавьте запись в `ActivitySpawns`. Её `ActivityTypeId` должен быть зарегистрирован в `MainViewModel`; сейчас встроенный тип — `dirt`.
+5. Пересоберите проект и проверьте сцену в игре.
 
-## Gameplay systems
+## Игровые системы
 
-### Player and world
+### Персонаж и мир
 
-`Player.Update` reads WASD from `InputState`, normalizes diagonal movement, applies speed, resolves collisions, clamps the player to the world bounds, selects the idle/walk animation and updates its frame. The world supplies the collision resolver.
+`Player.Update` получает нажатия WASD из `InputState`, нормализует диагональное движение, применяет скорость, разрешает столкновения, ограничивает позицию границами мира, выбирает анимацию покоя или ходьбы и обновляет её кадр. Функцию разрешения столкновений передаёт игровой мир.
 
-`World.LoadScene` loads sprite assets and placed objects, copies activity spawn points and positions the player at `PlayerSpawn`. `World.Update` updates the player and activities and starts the nearest activity when `E` is pressed within its radius. `World.Render` draws the tiled ground, activity effects and depth-sorted sprites.
+`World.LoadScene` загружает спрайты и объекты, копирует точки появления активностей и ставит персонажа в `PlayerSpawn`. `World.Update` обновляет персонажа и активности; если персонаж находится в радиусе ближайшей активности и нажимает `E`, запускается мини-игра. `World.Render` рисует плиточный пол, эффекты активностей и спрайты в порядке глубины.
 
-Activities spawn after an initial delay and then at `World.SpawnInterval`; at most `World.MaxConcurrentActivities` run at once. `RatingSystem` starts at 10 and subtracts the active penalty rate each second. It raises `GameOver` when the rating reaches zero.
+После начальной задержки активности появляются с интервалом `World.SpawnInterval`; одновременно действует не более `World.MaxConcurrentActivities`. `RatingSystem` начинает с 10 и каждую секунду вычитает сумму активных штрафов. При нулевом рейтинге система сообщает об окончании игры через событие `GameOver`.
 
-### Activities and minigames
+### Активности и мини-игры
 
-An activity moves through `WaitingGrace`, `Penalizing` and `Resolved`. Its base class owns the grace timer and exposes `Update`, `Render`, `CreateMiniGame` and `Resolve`.
+Активность проходит состояния `WaitingGrace`, `Penalizing` и `Resolved`. Базовый класс хранит таймер ожидания и задаёт методы `Update`, `Render`, `CreateMiniGame` и `Resolve`.
 
-The `DirtActivity` implementation draws a deterministic cluster of dirt splats at its spawn point. It gives the player 15 seconds before applying a rating penalty. Starting it opens `DirtCleanupMiniGameViewModel`; holding the left mouse button wipes dirt near the cursor. Cleaning below the completion threshold resolves the activity.
+`DirtActivity` рисует группу пятен грязи, расположенных детерминированно по координатам точки появления. Через 15 секунд начинается штраф рейтинга. При запуске активности открывается `DirtCleanupMiniGameViewModel`: удерживайте левую кнопку мыши и водите курсором по грязи. Когда остаётся меньше порогового количества грязи, активность завершается.
 
-New activity types are registered in the `MainViewModel` constructor with `ActivityRegistry.Register`. Each type needs an `ActivityRuntime` implementation and can return its own `MiniGameViewModel`.
+Новый тип активности добавляется так: создайте подкласс `ActivityRuntime`, реализуйте его отрисовку и создание мини-игры, затем зарегистрируйте тип через `ActivityRegistry.Register` в конструкторе `MainViewModel`.
 
-## Source file guide
+## Описание исходных файлов
 
-### Application and window
+### Приложение и окно
 
-| File | Responsibility |
+| Файл | Назначение |
 |---|---|
-| `App.xaml` | Startup URI, global font/styles, Boolean and string visibility converters |
-| `App.xaml.cs` | WPF application entry point |
-| `AssemblyInfo.cs` | WPF theme resource lookup metadata |
-| `MainWindow.xaml` | Composes the world view, HUD, menu, game-over view and CRT layer |
-| `MainWindow.xaml.cs` | Creates and connects the main view model. `UpdateAspect` keeps a 4:3 viewport; `OnPreviewKeyDown` handles Escape/F11; `ToggleFullscreen`, focus handling and `OnClosed` manage the window lifecycle |
-| `StringToVisibilityConverter.cs` | Shows a WPF element for a non-empty string; `ConvertBack` is unsupported |
+| `App.xaml` | Точка старта WPF, общий шрифт и стили, конвертеры логических значений и строк в видимость |
+| `App.xaml.cs` | Класс WPF-приложения |
+| `AssemblyInfo.cs` | Настройки поиска ресурсов темы WPF |
+| `MainWindow.xaml` | Слои главного окна: игровой вид, HUD, меню, экран окончания игры и CRT-эффект |
+| `MainWindow.xaml.cs` | Создаёт и связывает главную ViewModel. `UpdateAspect` сохраняет пропорции окна 4:3; `OnPreviewKeyDown` обрабатывает Escape и F11; методы переключения полноэкранного режима, фокуса и закрытия управляют окном |
+| `StringToVisibilityConverter.cs` | Показывает WPF-элемент, если строка не пустая; обратное преобразование не поддерживается |
 
 ### `Core/`
 
-| File / type | Responsibility and important functions |
+| Файл / тип | Назначение и основные функции |
 |---|---|
-| `GameState.cs` / `GameState` | Application states: menu, play, minigame, pause and game over |
-| `InputState.cs` / `InputState` | Stores held and just-pressed keys/mouse buttons. `KeyDown`/`KeyUp`, `MouseDown`/`MouseUp` and `MouseMove` update input; `WasPressed` and mouse-pressed flags are cleared by `EndFrame`; `Reset` clears all input |
-| `Animation.cs` / `Animation` | Immutable animation description: texture IDs, frame duration and looping |
-| `SpriteAnimator.cs` / `SpriteAnimator` | `Play` switches animation; `Update` advances frames; `CurrentTextureId` is the current frame |
-| `RelayCommand.cs` / `RelayCommand` | Small `ICommand` adapter for WPF buttons |
-| `AudioManager.cs` / `AudioManager` | `PlayMusic` and `PlayEffect` use WPF `MediaPlayer`; `SetMuted`/`ToggleMute` control volume; `OnMusicEnded` loops music; `Dispose` stops players |
+| `GameState.cs` / `GameState` | Перечень состояний: главное меню, игра, мини-игра, пауза и окончание игры |
+| `InputState.cs` / `InputState` | Хранит нажатые клавиши и кнопки мыши. `KeyDown`/`KeyUp`, `MouseDown`/`MouseUp` и `MouseMove` обновляют состояние ввода; `WasPressed` и флаги нажатия очищаются через `EndFrame`; `Reset` сбрасывает весь ввод |
+| `Animation.cs` / `Animation` | Описание анимации: ID текстур кадров, длительность кадра и зацикливание |
+| `SpriteAnimator.cs` / `SpriteAnimator` | `Play` переключает анимацию; `Update` меняет кадры; `CurrentTextureId` возвращает ID текущей текстуры |
+| `RelayCommand.cs` / `RelayCommand` | Простая реализация `ICommand` для привязки команд к кнопкам WPF |
+| `AudioManager.cs` / `AudioManager` | `PlayMusic` и `PlayEffect` запускают музыку и звуковые эффекты через WPF `MediaPlayer`; `SetMuted`/`ToggleMute` управляют громкостью; `OnMusicEnded` зацикливает музыку; `Dispose` останавливает плееры |
 
 ### `Data/`
 
-| File / type | Responsibility and important functions |
+| Файл / тип | Назначение и основные функции |
 |---|---|
-| `SceneData.cs` / `SceneData` | Scene DTOs: `SceneObjectData`, `PlayerSpawnData`, `SpriteAssetData` and `ActivitySpawnData`. `CreateDefault` and `CreateDefaultSpriteAssets` define fallback data |
-| `ScenePaths.cs` / `ScenePaths` | `Full` resolves paths relative to the application directory; `Exists` checks the scene file; `EnsureRoot` creates its directory |
-| `SceneSerializer.cs` / `SceneSerializer` | `LoadAsync` reads JSON; `SaveAsync` writes indented JSON |
-| `SceneService.cs` / `SceneService` | `PreloadAsync` loads/caches the scene once and writes a default file if absent; `GetSceneAsync` returns the cached or newly loaded scene |
+| `SceneData.cs` / `SceneData` | Модели сцены: `SceneObjectData`, `PlayerSpawnData`, `SpriteAssetData` и `ActivitySpawnData`. `CreateDefault` и `CreateDefaultSpriteAssets` задают запасные данные |
+| `ScenePaths.cs` / `ScenePaths` | `Full` разрешает путь относительно каталога приложения; `Exists` проверяет наличие файла сцены; `EnsureRoot` создаёт каталог для сцен |
+| `SceneSerializer.cs` / `SceneSerializer` | `LoadAsync` читает JSON; `SaveAsync` записывает JSON с форматированием |
+| `SceneService.cs` / `SceneService` | `PreloadAsync` один раз загружает и кэширует сцену, а при отсутствии файла записывает стандартную; `GetSceneAsync` возвращает кэшированную или загруженную сцену |
 
 ### `Gameplay/`
 
-| File / type | Responsibility and important functions |
+| Файл / тип | Назначение и основные функции |
 |---|---|
-| `Player.cs` / `Player` | Player position, speed, facing and animator. `Update` handles movement, collision response and animation selection |
-| `World.cs` / `World` | `LoadScene` creates runtime sprites and spawn points; `Update` updates player/activities; `UpdateDuringMinigame` keeps activities ticking; `UpdateActivities` updates timers, calls `TrySpawnOne` and finds the nearest activity; `ResolveCollision` separates overlapping hitboxes; `Render` draws ground and depth-sorted sprites; `GetWorldBox` converts normalized boxes to world coordinates |
-| `RatingSystem.cs` / `RatingSystem` | `Reset` restores the rating; `Update` sums active penalties and raises `GameOver` when it reaches zero |
-| `Activities/ActivityRuntime.cs` | Base activity states and grace timer. `Update` advances the timer; subclasses implement `Render` and `CreateMiniGame`; `Resolve` ends the activity |
-| `Activities/ActivityRegistry.cs` | `Register` maps activity type IDs from JSON to factories; `Create` builds a runtime activity for a spawn point |
-| `Activities/DirtActivity.cs` | Constructor creates seeded splats; `Render` draws them and the penalty pulse; `CreateMiniGame` creates the cleaning minigame |
+| `Player.cs` / `Player` | Позиция, скорость, направление взгляда и аниматор персонажа. `Update` обрабатывает движение, столкновения и выбор анимации |
+| `World.cs` / `World` | `LoadScene` создаёт runtime-объекты и точки появления; `Update` обновляет персонажа и активности; `UpdateDuringMinigame` продолжает обновлять активности во время мини-игры; `UpdateActivities` обновляет таймеры, вызывает `TrySpawnOne` и ищет ближайшую активность; `ResolveCollision` разделяет пересекающиеся хитбоксы; `Render` рисует пол и спрайты по глубине; `GetWorldBox` переводит нормализованный прямоугольник в координаты мира |
+| `RatingSystem.cs` / `RatingSystem` | `Reset` восстанавливает рейтинг; `Update` суммирует штрафы и вызывает событие `GameOver`, когда рейтинг достигает нуля |
+| `Activities/ActivityRuntime.cs` | Базовые состояния активности и таймер ожидания. `Update` уменьшает таймер; конкретные активности реализуют `Render` и `CreateMiniGame`; `Resolve` завершает активность |
+| `Activities/ActivityRegistry.cs` | `Register` связывает ID типа активности с фабрикой; `Create` создаёт runtime-активность по точке появления |
+| `Activities/DirtActivity.cs` | Конструктор создаёт детерминированные пятна грязи; `Render` рисует их и пульсацию штрафа; `CreateMiniGame` создаёт мини-игру уборки |
 
 ### `ViewModels/`
 
-| File / type | Responsibility and important functions |
+| Файл / тип | Назначение и основные функции |
 |---|---|
-| `MainViewModel.cs` / `MainViewModel` | `Initialize` loads shared resources; `StartGameAsync` loads the scene; `PauseGame`/`ResumeGame` change state; `Tick` updates and renders; `UpdateHud`, `OnMinigameRequested` and `OnGameOver` coordinate gameplay; `ReturnToMenu`, `Shutdown` and `CreatePlayer` handle lifecycle |
-| `MainMenuViewModel.cs` / `MainMenuViewModel` | Exposes WPF `ICommand`s for play, settings, sound, fullscreen, resume, return and quit. `SetMuted`, `SetPaused`, `SetFullscreen` and `CloseSettings` update menu state |
-| `HudViewModel.cs` / `HudViewModel` | Stores the hint and game-over text; computes `RatingStars` and `RatingText` when `Rating` changes |
-| `MiniGameViewModel.cs` / `MiniGameViewModel` | Minigame lifecycle: `PrepareAsync` calls `PrepareCoreAsync`; subclasses implement `Update`/`Render`; `TickAnimation` advances entry/exit; `Finish` reports a result |
-| `MiniGameHost.cs` / `MiniGameHost` | `LaunchAsync` creates a minigame, supplies shared assets/audio and relays its result; `Cancel` clears the active game |
-| `DirtCleanupMiniGameViewModel.cs` | `PrepareCoreAsync` generates dirt; `Update` removes it around the cursor; `Render` draws floor/dirt and hint; helpers apply the mask and sample dirt values |
+| `MainViewModel.cs` / `MainViewModel` | `Initialize` загружает общие ресурсы; `StartGameAsync` загружает сцену; `PauseGame`/`ResumeGame` меняют состояние; `Tick` обновляет и рисует игру; `UpdateHud`, `OnMinigameRequested` и `OnGameOver` связывают игровой процесс; `ReturnToMenu`, `Shutdown` и `CreatePlayer` управляют жизненным циклом |
+| `MainMenuViewModel.cs` / `MainMenuViewModel` | Команды WPF для начала игры, настроек, звука, полноэкранного режима, паузы, возврата в меню и выхода. `SetMuted`, `SetPaused`, `SetFullscreen` и `CloseSettings` меняют состояние меню |
+| `HudViewModel.cs` / `HudViewModel` | Хранит подсказку и текст окончания игры; при изменении `Rating` пересчитывает `RatingStars` и `RatingText` |
+| `MiniGameViewModel.cs` / `MiniGameViewModel` | Жизненный цикл мини-игры: `PrepareAsync` вызывает подготовку `PrepareCoreAsync`; классы мини-игр реализуют `Update`/`Render`; `TickAnimation` управляет появлением и закрытием; `Finish` сообщает результат |
+| `MiniGameHost.cs` / `MiniGameHost` | `LaunchAsync` создаёт мини-игру, передаёт ей общие ресурсы и звук и сообщает результат; `Cancel` очищает активную мини-игру |
+| `DirtCleanupMiniGameViewModel.cs` | `PrepareCoreAsync` создаёт данные грязи; `Update` убирает грязь возле курсора; `Render` рисует пол, грязь и подсказку; вспомогательные методы применяют маску и вычисляют значения грязи |
 
 ### `Rendering/`
 
-| File / type | Responsibility and important functions |
+| Файл / тип | Назначение и основные функции |
 |---|---|
-| `Renderer.cs` / `Renderer` | `Initialize`/`Shutdown` manage OpenGL; `SetWorldCamera`/`ScreenToWorld` configure/convert coordinates; `BeginFrame`/`EndFrame` bracket a frame; `DrawBatch` submits world commands; `BeginOverlay2D`/`EndOverlay2D` switch projection; `DrawRect2D`, `DrawQuad2D`, `DrawText2D` and `MeasureText2D` draw UI; `EmitQuad`, `Flush` and shader/buffer helpers implement rendering |
-| `DrawCommnd.cs` / `DrawCommand` | Data sent to the renderer: sprite/rectangle type, texture, bounds, color, UV scale and horizontal flip |
-| `AssetManager.cs` / `AssetManager` | `LoadTexture`/`LoadTextureOrDefault`, `Solid`, `GetFont` and `GetStain` cache resources; `GetTextureAspect` returns image proportions; `Dispose` frees GL textures |
-| `TextureLoader.cs` / `TextureLoader` | `Load` decodes PNGs with WPF imaging and uploads OpenGL textures; `CreateSolid` creates a 1-pixel color texture; `CreateStain` generates an alpha texture using private noise helpers |
-| `AssetsPaths.cs` / `AssetPaths` | Central relative paths for player, environment, prop, audio and sprite resources |
-| `FontAtlas.cs` / `FontAtlas` | Glyph metrics and texture ID for a font atlas |
-| `FontAtlasLoader.cs` / `FontAtlasLoader` | `Load` renders supported characters with WPF, builds the atlas and uploads it to OpenGL; helpers resolve the font and supported character set |
-| `Noise.cs` / `Noise` | `GenerateDirtBlobs` creates a seeded dirt mask using clustered blobs and private value noise |
+| `Renderer.cs` / `Renderer` | `Initialize`/`Shutdown` управляют OpenGL; `SetWorldCamera`/`ScreenToWorld` задают камеру и преобразуют координаты; `BeginFrame`/`EndFrame` начинают и завершают кадр; `DrawBatch` отправляет команды мира на отрисовку; `BeginOverlay2D`/`EndOverlay2D` переключают проекцию; `DrawRect2D`, `DrawQuad2D`, `DrawText2D` и `MeasureText2D` используются для экранного интерфейса; `EmitQuad`, `Flush` и вспомогательные методы создают буферы, шейдеры и геометрию |
+| `DrawCommnd.cs` / `DrawCommand` | Данные одной команды рендереру: тип спрайта или прямоугольника, текстура, границы, цвет, масштаб UV и горизонтальное отражение |
+| `AssetManager.cs` / `AssetManager` | `LoadTexture`/`LoadTextureOrDefault`, `Solid`, `GetFont` и `GetStain` загружают и кэшируют ресурсы; `GetTextureAspect` возвращает пропорции изображения; `Dispose` освобождает текстуры OpenGL |
+| `TextureLoader.cs` / `TextureLoader` | `Load` декодирует PNG через WPF и загружает его в OpenGL; `CreateSolid` создаёт одноцветную текстуру 1×1; `CreateStain` генерирует текстуру пятна с альфа-каналом |
+| `AssetsPaths.cs` / `AssetPaths` | Централизованные относительные пути к спрайтам, окружению, предметам и звуковым файлам |
+| `FontAtlas.cs` / `FontAtlas` | ID текстуры атласа шрифта и метрики его символов |
+| `FontAtlasLoader.cs` / `FontAtlasLoader` | `Load` рисует поддерживаемые символы средствами WPF, создаёт атлас и загружает его в OpenGL; вспомогательные методы находят шрифт и набор символов |
+| `Noise.cs` / `Noise` | `GenerateDirtBlobs` создаёт детерминированную маску грязи из сгруппированных пятен и шума значений |
 
 ### `Views/`
 
-Each `.xaml` file defines a WPF visual; its `.xaml.cs` partial class calls `InitializeComponent`. Most game logic remains in the view models.
+Каждый файл `.xaml` описывает визуальную часть WPF-контрола. Его парный файл `.xaml.cs` содержит класс-пару и вызывает `InitializeComponent`; основная логика находится во ViewModel.
 
-| View | Purpose |
+| Представление | Назначение |
 |---|---|
-| `WorldView.xaml` / `WorldView.xaml.cs` | Hosts OpenTK's `GLWpfControl`; forwards keyboard/mouse state; `GlControl_OnRender` initializes/resizes the renderer, calculates `dt` and calls `Tick`; `Shutdown` disposes GL resources |
-| `MainMenuView.xaml` / `MainMenuView.xaml.cs` | Main, settings and pause panels; the Editor placeholder is disabled |
-| `HudView.xaml` / `HudView.xaml.cs` | Rating display and nearby-activity hint |
-| `GameOverView.xaml` / `GameOverView.xaml.cs` | Final rating and restart/menu buttons |
-| `CrtOverlayView.xaml` / `CrtOverlayView.xaml.cs` | Decorative scanline overlay, hidden during normal gameplay |
+| `WorldView.xaml` / `WorldView.xaml.cs` | Содержит `GLWpfControl`; передаёт состояние клавиатуры и мыши; `GlControl_OnRender` инициализирует или изменяет размер рендерера, считает `dt` и вызывает `Tick`; `Shutdown` освобождает ресурсы OpenGL |
+| `MainMenuView.xaml` / `MainMenuView.xaml.cs` | Главное меню, настройки и меню паузы; кнопка `Editor` отключена |
+| `HudView.xaml` / `HudView.xaml.cs` | Отображение рейтинга и подсказки о ближайшей активности |
+| `GameOverView.xaml` / `GameOverView.xaml.cs` | Итоговый рейтинг и кнопки повторного запуска или возврата в меню |
+| `CrtOverlayView.xaml` / `CrtOverlayView.xaml.cs` | Декоративный эффект строк экрана; скрывается во время обычной игры |
 
-### Assets and project configuration
+### Ресурсы и конфигурация проекта
 
-| Path | Contents |
+| Путь | Содержимое |
 |---|---|
-| `Assets/Scenes/test-2d.json` | Default test scene |
-| `Assets/Sprites/Characters/` | `idle_0.png`, `idle_1.png` and `walk_0.png`–`walk_3.png`; the current walk animation uses frames 0, 1 and 2, then repeats frame 1 |
-| `Assets/Sprites/Environment/ground.png` | Repeating ground texture |
-| `Assets/Sprites/Props/cashbox.png` | Test-scene prop sprite |
-| `Assets/Audio/` | `10 Shop.mp3` and `11 Battle.mp3` music; `game_over.wav`, `penalty.wav`, `success.wav` and `wipe.wav` effects |
-| `Assets/Fonts/myfont.ttf` | Application/UI font |
-| `PTICA.csproj` | .NET 10 WPF target, NuGet dependencies and asset-copy rules |
-| `.vscode/tasks.json` | Debug build task |
-| `.vscode/launch.json` | Debug launch configuration |
-| `.gitignore` | Build output, IDE state, logs and OS files excluded from Git |
+| `Assets/Scenes/test-2d.json` | Стандартная тестовая сцена |
+| `Assets/Sprites/Characters/` | `idle_0.png`, `idle_1.png` и `walk_0.png`–`walk_3.png`; текущая анимация ходьбы использует кадры 0, 1 и 2, а затем повторяет кадр 1 |
+| `Assets/Sprites/Environment/ground.png` | Повторяющаяся текстура пола |
+| `Assets/Sprites/Props/cashbox.png` | Спрайт предмета в тестовой сцене |
+| `Assets/Audio/` | Музыка `10 Shop.mp3` и `11 Battle.mp3`; эффекты `game_over.wav`, `penalty.wav`, `success.wav` и `wipe.wav` |
+| `Assets/Fonts/myfont.ttf` | Шрифт интерфейса |
+| `PTICA.csproj` | Целевая платформа .NET 10 с WPF, зависимости NuGet и правила копирования ресурсов |
+| `.vscode/tasks.json` | Задача сборки Debug |
+| `.vscode/launch.json` | Конфигурация запуска отладчика |
+| `.gitignore` | Исключения из Git для сборки, состояния IDE, журналов и системных файлов |
 
-## Rendering details
+## Как устроен рендеринг
 
-`Renderer.BeginFrame` clears the buffer and builds an orthographic projection. The camera width determines horizontal world coverage; height follows the control's aspect ratio. `World` and activities produce `DrawCommand` arrays. `DrawBatch` converts each command into two triangles, batches vertices by texture and flushes them to OpenGL. Alpha blending is enabled and depth testing is disabled, so the order of submitted commands determines which sprite appears in front.
+`Renderer.BeginFrame` очищает буфер и создаёт ортографическую проекцию. Ширина камеры определяет видимую ширину мира, а высота зависит от пропорций контрола. `World` и активности формируют массивы `DrawCommand`. `DrawBatch` превращает каждую команду в два треугольника, объединяет соседние команды с одной текстурой и отправляет вершины в OpenGL. Включено смешивание альфа-канала, а проверка глубины отключена: какой спрайт окажется поверх другого, зависит от порядка команд.
 
-`BeginOverlay2D` temporarily switches to pixel-like screen coordinates for minigame UI and saves the world projection. `EndOverlay2D` restores it. `DrawText2D` uses the glyph UVs and measurements stored in `FontAtlas`.
+`BeginOverlay2D` временно переключает рендерер на экранные координаты для интерфейса мини-игры и сохраняет проекцию мира. `EndOverlay2D` восстанавливает её. `DrawText2D` использует UV-координаты и метрики символов из `FontAtlas`.
 
-## Extending the project
+## Как развивать проект
 
-- Add sprites, audio or fonts under the corresponding `Assets` directory. Add a named path to `Rendering/AssetsPaths.cs` when it is used directly in code.
-- To change the test layout, update `Assets/Scenes/test-2d.json` and rebuild.
-- To add an activity, create an `ActivityRuntime` subclass, implement its rendering/minigame creation, then register its type in `MainViewModel`.
-- To change movement, collision or layering, start with `Gameplay/Player.cs` and `Gameplay/World.cs`.
-- To change drawing, start with `Rendering/Renderer.cs` and `Rendering/DrawCommnd.cs`.
-- After code changes, run `dotnet build .\PTICA.csproj --configuration Debug` and manually test the affected game flow.
+- Добавляйте спрайты, звуки и шрифты в соответствующие папки `Assets`. Если ресурс используется напрямую из кода, добавьте его именованный путь в `Rendering/AssetsPaths.cs`.
+- Чтобы изменить тестовую сцену, отредактируйте `Assets/Scenes/test-2d.json` и пересоберите проект.
+- Чтобы добавить активность, создайте наследника `ActivityRuntime`, реализуйте его отрисовку и создание мини-игры, затем зарегистрируйте тип в `MainViewModel`.
+- Чтобы изменить движение, столкновения или порядок слоёв, начните с `Gameplay/Player.cs` и `Gameplay/World.cs`.
+- Чтобы изменить отрисовку, начните с `Rendering/Renderer.cs` и `Rendering/DrawCommnd.cs`.
+- После изменений кода выполните `dotnet build .\PTICA.csproj --configuration Debug` и вручную проверьте соответствующий игровой сценарий.
