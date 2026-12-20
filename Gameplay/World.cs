@@ -12,6 +12,8 @@ public sealed class World
     private const float GroundHalf = 22f;
     private const float GroundTileSize = 6f;
     private const float PlayerOcclusionAlpha = 0.45f;
+    // Удерживает эффект при небольших колебаниях хитбоксов на границе столкновения.
+    private const float OcclusionHysteresis = 0.1f;
 
     public const float WorldHalf = 18f;
     public const int MaxConcurrentActivities = 3;
@@ -30,12 +32,23 @@ public sealed class World
     private float _spawnTimer = 3f;
     private ActivityRuntime? _nearby;
 
-    private sealed record SceneObjectRuntime(SceneObjectData Data, int TextureId, SpriteAssetData Asset);
+    private sealed record SceneObjectRuntime(SceneObjectData Data, int TextureId, SpriteAssetData Asset)
+    {
+        public bool IsFaded { get; set; }
+    }
     private readonly record struct RectF(float Left, float Top, float Right, float Bottom)
     {
         public bool Intersects(RectF other) =>
             Left < other.Right && Right > other.Left &&
             Top < other.Bottom && Bottom > other.Top;
+
+        public bool IntersectsWithMargin(RectF other, float margin) =>
+            Left < other.Right + margin && Right > other.Left - margin &&
+            Top < other.Bottom + margin && Bottom > other.Top - margin;
+
+        public bool OverlapsByMoreThan(RectF other, float minimumOverlap) =>
+            MathF.Min(Right, other.Right) - MathF.Max(Left, other.Left) > minimumOverlap &&
+            MathF.Min(Bottom, other.Bottom) - MathF.Max(Top, other.Top) > minimumOverlap;
     }
 
     private readonly record struct WorldDrawItem(float Depth, int Order, DrawCommand Command);
@@ -233,9 +246,14 @@ public sealed class World
                 sceneObject.Asset, hitbox: true);
 
             bool fade = sceneObject.Data.FadeWhenPlayerBehind &&
-                Player.Z < sceneObject.Data.Z &&
-                playerTextureBox.Intersects(objectTextureBox) &&
-                !playerHitbox.Intersects(objectHitbox);
+                (sceneObject.IsFaded
+                    ? Player.Z < sceneObject.Data.Z + OcclusionHysteresis &&
+                      playerTextureBox.IntersectsWithMargin(objectTextureBox, OcclusionHysteresis) &&
+                      !playerHitbox.OverlapsByMoreThan(objectHitbox, OcclusionHysteresis)
+                    : Player.Z < sceneObject.Data.Z &&
+                      playerTextureBox.Intersects(objectTextureBox) &&
+                      !playerHitbox.Intersects(objectHitbox));
+            sceneObject.IsFaded = fade;
 
             drawables.Add(new WorldDrawItem(sceneObject.Data.Z, order++, new DrawCommand
             {
