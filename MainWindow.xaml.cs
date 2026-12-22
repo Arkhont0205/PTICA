@@ -37,7 +37,7 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName != nameof(MainViewModel.State)) return;
 
-        if (_vm.State is GameState.Playing or GameState.Minigame or GameState.Editor)
+        if (_vm.State is GameState.Playing or GameState.Minigame)
         {
             Dispatcher.BeginInvoke(
                 () => WorldViewHost.TakeKeyboardFocus(),
@@ -81,7 +81,6 @@ public partial class MainWindow : Window
                 case GameState.Paused:
                     _vm.ResumeGame();
                     break;
-                case GameState.Editor:
                 case GameState.GameOver:
                     _vm.ReturnToMenu();
                     break;
