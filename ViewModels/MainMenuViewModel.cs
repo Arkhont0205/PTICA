@@ -8,7 +8,6 @@ namespace PTICA.ViewModels;
 public sealed class MainMenuViewModel : ReactiveObject
 {
     public event Action? StartGameRequested;
-    public event Action? EditorRequested;
     public event Action? QuitRequested;
     public event Action? MuteRequested;
     public event Action? ResumeRequested;
@@ -16,7 +15,6 @@ public sealed class MainMenuViewModel : ReactiveObject
     public event Action? FullscreenRequested;
 
     public ICommand StartGameCommand { get; }
-    public ICommand EditorCommand { get; }
     public ICommand QuitCommand { get; }
     public ICommand MuteCommand { get; }
     public ICommand SettingsCommand { get; }
@@ -36,7 +34,10 @@ public sealed class MainMenuViewModel : ReactiveObject
     public bool IsPaused
     {
         get => _isPaused;
-        private set => this.RaiseAndSetIfChanged(ref _isPaused, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isPaused, value);
+        }
     }
 
     private bool _isFullscreen;
@@ -66,7 +67,6 @@ public sealed class MainMenuViewModel : ReactiveObject
     public MainMenuViewModel()
     {
         StartGameCommand = new RelayCommand(() => StartGameRequested?.Invoke());
-        EditorCommand = new RelayCommand(() => EditorRequested?.Invoke());
         QuitCommand = new RelayCommand(() => QuitRequested?.Invoke());
         MuteCommand = new RelayCommand(() => MuteRequested?.Invoke());
         SettingsCommand = new RelayCommand(() => IsSettingsOpen = true);
